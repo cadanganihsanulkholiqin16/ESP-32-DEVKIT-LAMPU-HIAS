@@ -1,0 +1,743 @@
+<!doctype html>
+<html lang="id">
+    <head>
+        <meta charset="UTF-8" />
+        <meta
+            name="viewport"
+            content="width=device-width, initial-scale=1.0, user-scalable=no"
+        />
+        <title>Smart Lamp Controller - ESP32</title>
+        <style>
+            * {
+                box-sizing: border-box;
+                margin: 0;
+                padding: 0;
+            }
+            body {
+                font-family:
+                    system-ui,
+                    -apple-system,
+                    sans-serif;
+                background-color: #0f172a;
+                color: #f8fafc;
+                user-select: none;
+                -webkit-user-select: none;
+                touch-action: manipulation;
+                min-height: 100vh;
+                min-height: 100dvh;
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
+                padding: 14px;
+                max-width: 440px;
+                margin: 0 auto;
+            }
+            .panel-col {
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
+                width: 100%;
+            }
+            .card {
+                background: rgba(30, 41, 59, 0.9);
+                border: 1px solid #334155;
+                border-radius: 16px;
+                padding: 12px;
+                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            }
+            .header-top {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                margin-bottom: 8px;
+            }
+            .title-wrap {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                font-weight: 700;
+                font-size: 16px;
+            }
+            .dot {
+                width: 10px;
+                height: 10px;
+                border-radius: 50%;
+                background: #ef4444;
+            }
+            .dot.online {
+                background: #10b981;
+                box-shadow: 0 0 8px #10b981;
+            }
+            .badge {
+                font-size: 11px;
+                font-weight: 600;
+                padding: 4px 10px;
+                border-radius: 99px;
+                background: rgba(239, 68, 68, 0.2);
+                color: #f87171;
+                border: 1px solid rgba(239, 68, 68, 0.3);
+            }
+            .badge.online {
+                background: rgba(16, 185, 129, 0.2);
+                color: #34d399;
+                border-color: rgba(16, 185, 129, 0.3);
+            }
+            .conn-row {
+                display: flex;
+                gap: 8px;
+            }
+            input[type="text"] {
+                width: 100%;
+                background: #0f172a;
+                border: 1px solid #334155;
+                border-radius: 10px;
+                padding: 8px 12px;
+                color: #e2e8f0;
+                font-family: monospace;
+                font-size: 13px;
+                outline: none;
+            }
+            .btn-conn {
+                background: #059669;
+                color: white;
+                border: none;
+                border-radius: 10px;
+                padding: 8px 14px;
+                font-weight: 600;
+                font-size: 13px;
+                cursor: pointer;
+                white-space: nowrap;
+            }
+            .btn-conn.disc {
+                background: #e11d48;
+            }
+
+            /* TERMINAL BOX */
+            .term-box {
+                background: #020617;
+                border: 1px solid #1e293b;
+                border-radius: 14px;
+                padding: 10px;
+            }
+            .term-head {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                border-bottom: 1px solid #1e293b;
+                padding-bottom: 6px;
+                margin-bottom: 6px;
+                font-family: monospace;
+                font-size: 11px;
+                color: #94a3b8;
+            }
+            .btn-clear {
+                background: #1e293b;
+                color: #cbd5e1;
+                border: none;
+                padding: 2px 8px;
+                border-radius: 4px;
+                font-size: 11px;
+                cursor: pointer;
+            }
+            #terminal {
+                font-family: monospace;
+                font-size: 11px;
+                height: 85px;
+                overflow-y: auto;
+                line-height: 1.5;
+                color: #34d399;
+            }
+
+            /* SENSOR BAR */
+            .sensor-bar {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                font-size: 12px;
+                font-weight: 700;
+                color: #cbd5e1;
+            }
+            .sensor-val {
+                font-family: monospace;
+                color: #60a5fa;
+                font-size: 13px;
+            }
+
+            /* KARTU KONTROL LAMPU */
+            .lamp-head {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                margin-bottom: 10px;
+                padding-bottom: 8px;
+                border-bottom: 1px solid #334155;
+            }
+            .lamp-title {
+                font-size: 13px;
+                font-weight: 800;
+                color: #f8fafc;
+                letter-spacing: 0.3px;
+            }
+            .lamp-pin {
+                font-family: monospace;
+                font-size: 11px;
+                color: #60a5fa;
+                margin-left: 6px;
+            }
+
+            /* TOMBOL TAKTIL 3D (GAYA FOTO) */
+            .btn-row-2 {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 8px;
+                margin-bottom: 10px;
+            }
+            .btn-row-3 {
+                display: grid;
+                grid-template-columns: repeat(3, 1fr);
+                gap: 8px;
+                margin-bottom: 10px;
+            }
+            .btn-tactile {
+                background: linear-gradient(145deg, #334155, #1e293b);
+                border: 1px solid #475569;
+                color: #cbd5e1;
+                border-radius: 10px;
+                padding: 9px 6px;
+                font-size: 12px;
+                font-weight: 700;
+                cursor: pointer;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: 5px;
+                box-shadow: 0 3px 0 #0f172a;
+                transition:
+                    transform 0.05s,
+                    background 0.15s;
+            }
+            .btn-tactile:active {
+                transform: translateY(2px);
+                box-shadow: 0 1px 0 #0f172a;
+            }
+            .btn-tactile.on-active {
+                background: linear-gradient(145deg, #10b981, #059669);
+                border-color: #34d399;
+                color: #ffffff;
+                box-shadow: 0 3px 0 #064e3b;
+            }
+            .btn-tactile.off-active {
+                background: linear-gradient(145deg, #ef4444, #dc2626);
+                border-color: #f87171;
+                color: #ffffff;
+                box-shadow: 0 3px 0 #7f1d1d;
+            }
+            .btn-tactile.blue-active {
+                background: linear-gradient(145deg, #3b82f6, #2563eb);
+                border-color: #60a5fa;
+                color: #ffffff;
+                box-shadow: 0 3px 0 #1e3a8a;
+            }
+            .btn-tactile.amber-active {
+                background: linear-gradient(145deg, #d97706, #b45309);
+                border-color: #f59e0b;
+                color: #ffffff;
+                box-shadow: 0 3px 0 #78350f;
+            }
+
+            /* SLIDER & WARNA */
+            .control-row {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 10px;
+                margin-bottom: 8px;
+            }
+            .lbl-small {
+                font-size: 11px;
+                font-weight: 600;
+                color: #94a3b8;
+                margin-bottom: 4px;
+                display: flex;
+                justify-content: space-between;
+            }
+            input[type="range"] {
+                width: 100%;
+                accent-color: #3b82f6;
+                cursor: pointer;
+            }
+            .color-box {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                background: #0f172a;
+                border: 1px solid #334155;
+                padding: 5px 10px;
+                border-radius: 10px;
+                width: 100%;
+            }
+            input[type="color"] {
+                -webkit-appearance: none;
+                border: none;
+                width: 28px;
+                height: 28px;
+                border-radius: 6px;
+                background: transparent;
+                cursor: pointer;
+            }
+            input[type="color"]::-webkit-color-swatch-wrapper {
+                padding: 0;
+            }
+            input[type="color"]::-webkit-color-swatch {
+                border: none;
+                border-radius: 6px;
+            }
+            .hex-code {
+                font-family: monospace;
+                font-size: 12px;
+                color: #e2e8f0;
+                font-weight: 600;
+            }
+            .disabled {
+                opacity: 0.4;
+                pointer-events: none;
+            }
+
+            /* RESPONSIVE LANDSCAPE */
+            @media (orientation: landscape) {
+                body {
+                    flex-direction: row;
+                    align-items: flex-start;
+                    max-width: 900px;
+                    gap: 14px;
+                }
+                .panel-col {
+                    flex: 1;
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <!-- KOLOM KIRI: KONEKSI, TERMINAL & SENSOR -->
+        <div class="panel-col">
+            <div class="card">
+                <div class="header-top">
+                    <div class="title-wrap">
+                        <span id="dot" class="dot"></span>Smart Lamp
+                        <span style="color: #60a5fa">ESP32</span>
+                    </div>
+                    <span id="status" class="badge">Terputus</span>
+                </div>
+                <div class="conn-row">
+                    <input
+                        type="text"
+                        id="esp-ip"
+                        value="192.168.4.1"
+                        placeholder="IP ESP32"
+                    />
+                    <button
+                        id="btn-conn"
+                        class="btn-conn"
+                        onclick="toggleConn()"
+                    >
+                        Sambungkan
+                    </button>
+                </div>
+            </div>
+
+            <div class="term-box">
+                <div class="term-head">
+                    <span>terminal text</span>
+                    <button class="btn-clear" onclick="clearTerm()">
+                        Bersihkan
+                    </button>
+                </div>
+                <div id="terminal">
+                    <div style="color: #64748b">
+                        [SYSTEM] WiFi Target: LampuHias (kelompok1)
+                    </div>
+                    <div style="color: #64748b">
+                        [SYSTEM] Tekan tombol 'Sambungkan' untuk mulai.
+                    </div>
+                </div>
+            </div>
+
+            <div class="card" style="padding: 10px 12px">
+                <div class="sensor-bar">
+                    <span>☀️ SENSOR CAHAYA (LDR D32)</span>
+                    <span id="ldr-val" class="sensor-val">-- %</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- KOLOM KANAN: KONTROL LAMPU 1 & LAMPU 2 -->
+        <div class="panel-col">
+            <!-- KARTU LAMPU 1 -->
+            <div class="card">
+                <div class="lamp-head">
+                    <div>
+                        <span class="lamp-title">LAMPU 1</span>
+                        <span class="lamp-pin">GPIO D18</span>
+                    </div>
+                    <button
+                        id="btn-pwr-1"
+                        class="btn-tactile on-active"
+                        style="padding: 5px 12px"
+                        onclick="togglePower(1)"
+                    >
+                        ⚡ ON
+                    </button>
+                </div>
+
+                <div class="lbl-small"><span>KONTROL KECERAHAN</span></div>
+                <div class="btn-row-2">
+                    <button
+                        id="btn-man-1"
+                        class="btn-tactile blue-active"
+                        onclick="setAuto(1, 0)"
+                    >
+                        📱 Manual (HP)
+                    </button>
+                    <button
+                        id="btn-auto-1"
+                        class="btn-tactile"
+                        onclick="setAuto(1, 1)"
+                    >
+                        🤖 Auto (LDR)
+                    </button>
+                </div>
+
+                <div id="group-bright-1" style="margin-bottom: 10px">
+                    <div class="lbl-small">
+                        <span>Kecerahan Manual</span>
+                        <span
+                            id="val-bright-1"
+                            style="font-family: monospace; color: #60a5fa"
+                            >150 / 255</span
+                        >
+                    </div>
+                    <input
+                        type="range"
+                        id="rng-bright-1"
+                        min="10"
+                        max="255"
+                        value="150"
+                        oninput="
+                            document.getElementById('val-bright-1').innerText =
+                                this.value + ' / 255'
+                        "
+                        onchange="sendLampUpdate(1)"
+                    />
+                </div>
+
+                <div class="lbl-small"><span>MODE LAMPU</span></div>
+                <div class="btn-row-3">
+                    <button
+                        id="btn-mode-1-static"
+                        class="btn-tactile amber-active"
+                        onclick="setMode(1, 'static')"
+                    >
+                        Statis
+                    </button>
+                    <button
+                        id="btn-mode-1-rainbow"
+                        class="btn-tactile"
+                        onclick="setMode(1, 'rainbow')"
+                    >
+                        Pelangi
+                    </button>
+                    <button
+                        id="btn-mode-1-fade"
+                        class="btn-tactile"
+                        onclick="setMode(1, 'fade')"
+                    >
+                        Fade
+                    </button>
+                </div>
+
+                <div id="group-color-1">
+                    <div class="lbl-small"><span>PILIH WARNA</span></div>
+                    <div class="color-box">
+                        <input
+                            type="color"
+                            id="col-1"
+                            value="#ff0055"
+                            oninput="
+                                document.getElementById('hex-1').innerText =
+                                    this.value.toUpperCase()
+                            "
+                            onchange="sendLampUpdate(1)"
+                        />
+                        <span id="hex-1" class="hex-code">#FF0055</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- KARTU LAMPU 2 -->
+            <div class="card">
+                <div class="lamp-head">
+                    <div>
+                        <span class="lamp-title">LAMPU 2</span>
+                        <span class="lamp-pin">GPIO D19</span>
+                    </div>
+                    <button
+                        id="btn-pwr-2"
+                        class="btn-tactile on-active"
+                        style="padding: 5px 12px"
+                        onclick="togglePower(2)"
+                    >
+                        ⚡ ON
+                    </button>
+                </div>
+
+                <div class="lbl-small"><span>KONTROL KECERAHAN</span></div>
+                <div class="btn-row-2">
+                    <button
+                        id="btn-man-2"
+                        class="btn-tactile blue-active"
+                        onclick="setAuto(2, 0)"
+                    >
+                        📱 Manual (HP)
+                    </button>
+                    <button
+                        id="btn-auto-2"
+                        class="btn-tactile"
+                        onclick="setAuto(2, 1)"
+                    >
+                        🤖 Auto (LDR)
+                    </button>
+                </div>
+
+                <div id="group-bright-2" style="margin-bottom: 10px">
+                    <div class="lbl-small">
+                        <span>Kecerahan Manual</span>
+                        <span
+                            id="val-bright-2"
+                            style="font-family: monospace; color: #60a5fa"
+                            >150 / 255</span
+                        >
+                    </div>
+                    <input
+                        type="range"
+                        id="rng-bright-2"
+                        min="10"
+                        max="255"
+                        value="150"
+                        oninput="
+                            document.getElementById('val-bright-2').innerText =
+                                this.value + ' / 255'
+                        "
+                        onchange="sendLampUpdate(2)"
+                    />
+                </div>
+
+                <div class="lbl-small"><span>MODE LAMPU</span></div>
+                <div class="btn-row-3">
+                    <button
+                        id="btn-mode-2-static"
+                        class="btn-tactile amber-active"
+                        onclick="setMode(2, 'static')"
+                    >
+                        Statis
+                    </button>
+                    <button
+                        id="btn-mode-2-rainbow"
+                        class="btn-tactile"
+                        onclick="setMode(2, 'rainbow')"
+                    >
+                        Pelangi
+                    </button>
+                    <button
+                        id="btn-mode-2-fade"
+                        class="btn-tactile"
+                        onclick="setMode(2, 'fade')"
+                    >
+                        Fade
+                    </button>
+                </div>
+
+                <div id="group-color-2">
+                    <div class="lbl-small"><span>PILIH WARNA</span></div>
+                    <div class="color-box">
+                        <input
+                            type="color"
+                            id="col-2"
+                            value="#00b4ff"
+                            oninput="
+                                document.getElementById('hex-2').innerText =
+                                    this.value.toUpperCase()
+                            "
+                            onchange="sendLampUpdate(2)"
+                        />
+                        <span id="hex-2" class="hex-code">#00B4FF</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <script>
+            let connected = false;
+            let ldrInterval = null;
+
+            let lamps = {
+                1: { pwr: 1, auto: 0, mode: "static" },
+                2: { pwr: 1, auto: 0, mode: "static" }
+            };
+
+            function log(msg, color = "#34d399") {
+                const t = document.getElementById("terminal");
+                const time = new Date().toLocaleTimeString("id-ID", {
+                    hour12: false
+                });
+                const d = document.createElement("div");
+                d.style.color = color;
+                d.innerText = `[${time}] ${msg}`;
+                t.appendChild(d);
+                t.scrollTop = t.scrollHeight;
+            }
+
+            function clearTerm() {
+                document.getElementById("terminal").innerHTML = "";
+                log("Terminal dibersihkan.", "#94a3b8");
+            }
+
+            async function toggleConn() {
+                const ip = document.getElementById("esp-ip").value.trim();
+                const btn = document.getElementById("btn-conn");
+                const dot = document.getElementById("dot");
+                const st = document.getElementById("status");
+
+                if (connected) {
+                    connected = false;
+                    if (ldrInterval) clearInterval(ldrInterval);
+                    btn.innerText = "Sambungkan";
+                    btn.classList.remove("disc");
+                    dot.classList.remove("online");
+                    st.innerText = "Terputus";
+                    st.classList.remove("online");
+                    document.getElementById("ldr-val").innerText = "-- %";
+                    log("Koneksi diputuskan.", "#fbbf24");
+                    return;
+                }
+
+                log(`Menyambung ke ${ip}...`, "#94a3b8");
+                btn.innerText = "Proses...";
+                try {
+                    const ctrl = new AbortController();
+                    setTimeout(() => ctrl.abort(), 3000);
+                    const res = await fetch(`http://${ip}/ping`, {
+                        signal: ctrl.signal
+                    });
+                    if (!res.ok) throw new Error("Gagal");
+
+                    connected = true;
+                    btn.innerText = "Putuskan";
+                    btn.classList.add("disc");
+                    dot.classList.add("online");
+                    st.innerText = "Terhubung";
+                    st.classList.add("online");
+                    log(`BERHASIL terhubung ke ${ip}!`);
+
+                    // Mulai baca sensor LDR berkala
+                    fetchLDR();
+                    ldrInterval = setInterval(fetchLDR, 2000);
+                } catch (e) {
+                    btn.innerText = "Sambungkan";
+                    log(
+                        `GAGAL terhubung ke ${ip}. Cek Wi-Fi 'LampuHias' atau IP ESP32.`,
+                        "#f87171"
+                    );
+                }
+            }
+
+            function fetchLDR() {
+                if (!connected) return;
+                const ip = document.getElementById("esp-ip").value.trim();
+                fetch(`http://${ip}/ldr`)
+                    .then(r => r.text())
+                    .then(val => {
+                        document.getElementById("ldr-val").innerText =
+                            `${val} %`;
+                    })
+                    .catch(() => {});
+            }
+
+            function togglePower(id) {
+                lamps[id].pwr = lamps[id].pwr ? 0 : 1;
+                const btn = document.getElementById(`btn-pwr-${id}`);
+                if (lamps[id].pwr) {
+                    btn.innerText = "⚡ ON";
+                    btn.className = "btn-tactile on-active";
+                } else {
+                    btn.innerText = "⏻ OFF";
+                    btn.className = "btn-tactile off-active";
+                }
+                log(
+                    `Lampu ${id} -> Power ${lamps[id].pwr ? "ON" : "OFF"}`,
+                    "#60a5fa"
+                );
+                sendLampUpdate(id);
+            }
+
+            function setAuto(id, isAuto) {
+                lamps[id].auto = isAuto;
+                document.getElementById(`btn-man-${id}`).className = isAuto
+                    ? "btn-tactile"
+                    : "btn-tactile blue-active";
+                document.getElementById(`btn-auto-${id}`).className = isAuto
+                    ? "btn-tactile blue-active"
+                    : "btn-tactile";
+
+                const grp = document.getElementById(`group-bright-${id}`);
+                if (isAuto) grp.classList.add("disabled");
+                else grp.classList.remove("disabled");
+
+                log(
+                    `Lampu ${id} -> Kecerahan ${isAuto ? "AUTO (LDR)" : "MANUAL (HP)"}`,
+                    "#60a5fa"
+                );
+                sendLampUpdate(id);
+            }
+
+            function setMode(id, mode) {
+                lamps[id].mode = mode;
+                ["static", "rainbow", "fade"].forEach(m => {
+                    const el = document.getElementById(`btn-mode-${id}-${m}`);
+                    el.className =
+                        m === mode ? "btn-tactile amber-active" : "btn-tactile";
+                });
+
+                const colGrp = document.getElementById(`group-color-${id}`);
+                if (mode === "rainbow") colGrp.classList.add("disabled");
+                else colGrp.classList.remove("disabled");
+
+                log(`Lampu ${id} -> Mode ${mode.toUpperCase()}`, "#fbbf24");
+                sendLampUpdate(id);
+            }
+
+            function sendLampUpdate(id) {
+                const ip = document.getElementById("esp-ip").value.trim();
+                const bright = document.getElementById(
+                    `rng-bright-${id}`
+                ).value;
+                const hex = document.getElementById(`col-${id}`).value;
+                const r = parseInt(hex.substr(1, 2), 16);
+                const g = parseInt(hex.substr(3, 2), 16);
+                const b = parseInt(hex.substr(5, 2), 16);
+
+                if (!connected) {
+                    log(
+                        `Belum terhubung! Klik 'Sambungkan' terlebih dahulu.`,
+                        "#fbbf24"
+                    );
+                    return;
+                }
+
+                const url = `http://${ip}/set?id=${id}&pwr=${lamps[id].pwr}&auto=${lamps[id].auto}&bright=${bright}&mode=${lamps[id].mode}&r=${r}&g=${g}&b=${b}`;
+                fetch(url).catch(() =>
+                    log(`Gagal mengirim perintah ke Lampu ${id}.`, "#f87171")
+                );
+            }
+        </script>
+    </body>
+</html>
