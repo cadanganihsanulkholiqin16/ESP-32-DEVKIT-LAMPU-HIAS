@@ -6,7 +6,7 @@
             name="viewport"
             content="width=device-width, initial-scale=1.0, user-scalable=no"
         />
-        <title>Smart Lamp Controller - ESP32</title>
+        <title>Lampu Hias Controller - ESP32</title>
         <style>
             * {
                 box-sizing: border-box;
@@ -185,7 +185,7 @@
                 margin-left: 6px;
             }
 
-            /* TOMBOL TAKTIL 3D (GAYA FOTO) */
+            /* TOMBOL TAKTIL 3D */
             .btn-row-2 {
                 display: grid;
                 grid-template-columns: 1fr 1fr;
@@ -245,19 +245,12 @@
                 box-shadow: 0 3px 0 #78350f;
             }
 
-            /* SLIDER & WARNA */
-            .control-row {
-                display: flex;
-                align-items: center;
-                justify-content: space-between;
-                gap: 10px;
-                margin-bottom: 8px;
-            }
+            /* SLIDER & KOTAK WARNA */
             .lbl-small {
                 font-size: 11px;
                 font-weight: 600;
                 color: #94a3b8;
-                margin-bottom: 4px;
+                margin-bottom: 5px;
                 display: flex;
                 justify-content: space-between;
             }
@@ -269,34 +262,189 @@
             .color-box {
                 display: flex;
                 align-items: center;
-                gap: 8px;
+                justify-content: space-between;
                 background: #0f172a;
                 border: 1px solid #334155;
-                padding: 5px 10px;
+                padding: 7px 10px;
                 border-radius: 10px;
                 width: 100%;
+                cursor: pointer;
+                transition: border-color 0.15s;
             }
-            input[type="color"] {
-                -webkit-appearance: none;
-                border: none;
+            .color-box:active {
+                border-color: #60a5fa;
+            }
+            .color-box-left {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+            }
+            .active-swatch {
                 width: 28px;
                 height: 28px;
-                border-radius: 6px;
-                background: transparent;
+                border-radius: 7px;
+                border: 1px solid rgba(255, 255, 255, 0.25);
+                flex-shrink: 0;
+                transition: background-color 0.2s;
+            }
+            .color-label-name {
+                font-size: 13px;
+                color: #f8fafc;
+                font-weight: 700;
+            }
+            .btn-open-setel {
+                width: 100%;
+                margin-top: 8px;
+                background: linear-gradient(145deg, #2563eb, #1d4ed8);
+                border: 1px solid #60a5fa;
+                color: #ffffff;
+                border-radius: 10px;
+                padding: 8px;
+                font-size: 12px;
+                font-weight: 700;
+                cursor: pointer;
+                box-shadow: 0 3px 0 #1e3a8a;
+                transition: transform 0.05s;
+            }
+            .btn-open-setel:active {
+                transform: translateY(2px);
+                box-shadow: 0 1px 0 #1e3a8a;
+            }
+
+            /* MODAL POP-UP PILIH WARNA */
+            .modal-overlay {
+                display: none;
+                position: fixed;
+                inset: 0;
+                background: rgba(2, 6, 23, 0.82);
+                backdrop-filter: blur(4px);
+                z-index: 999;
+                align-items: center;
+                justify-content: center;
+                padding: 16px;
+            }
+            .modal-overlay.show {
+                display: flex;
+            }
+            .modal-card {
+                background: #1e293b;
+                border: 1px solid #475569;
+                border-radius: 18px;
+                width: 100%;
+                max-width: 380px;
+                padding: 16px;
+                box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+                animation: popIn 0.15s ease-out;
+            }
+            @keyframes popIn {
+                from {
+                    transform: scale(0.92);
+                    opacity: 0;
+                }
+                to {
+                    transform: scale(1);
+                    opacity: 1;
+                }
+            }
+            .modal-head {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                padding-bottom: 10px;
+                margin-bottom: 12px;
+                border-bottom: 1px solid #334155;
+            }
+            .modal-title {
+                font-size: 14px;
+                font-weight: 800;
+                color: #f8fafc;
+            }
+            .modal-preview {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                background: #0f172a;
+                border: 1px solid #334155;
+                padding: 8px 12px;
+                border-radius: 10px;
+                margin-bottom: 12px;
+            }
+            .color-grid {
+                display: grid;
+                grid-template-columns: repeat(2, 1fr);
+                gap: 7px;
+                max-height: 240px;
+                overflow-y: auto;
+                padding-right: 2px;
+                margin-bottom: 14px;
+            }
+            .btn-color {
+                background: #0f172a;
+                border: 1px solid #334155;
+                color: #e2e8f0;
+                border-radius: 9px;
+                padding: 8px 8px;
+                font-size: 11px;
+                font-weight: 600;
+                cursor: pointer;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                text-align: left;
+                transition:
+                    transform 0.05s,
+                    border-color 0.15s,
+                    background 0.15s;
+            }
+            .btn-color:active {
+                transform: scale(0.97);
+            }
+            .btn-color.selected {
+                background: #1e3a8a;
+                border: 1.5px solid #60a5fa;
+                color: #ffffff;
+            }
+            .swatch {
+                width: 16px;
+                height: 16px;
+                border-radius: 5px;
+                flex-shrink: 0;
+                border: 1px solid rgba(255, 255, 255, 0.3);
+            }
+            .color-name {
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            .modal-actions {
+                display: grid;
+                grid-template-columns: 1fr 1.5fr;
+                gap: 8px;
+            }
+            .btn-cancel {
+                background: #334155;
+                border: 1px solid #475569;
+                color: #e2e8f0;
+                border-radius: 10px;
+                padding: 10px;
+                font-weight: 700;
+                font-size: 13px;
                 cursor: pointer;
             }
-            input[type="color"]::-webkit-color-swatch-wrapper {
-                padding: 0;
+            .btn-confirm {
+                background: linear-gradient(145deg, #10b981, #059669);
+                border: 1px solid #34d399;
+                color: #ffffff;
+                border-radius: 10px;
+                padding: 10px;
+                font-weight: 700;
+                font-size: 13px;
+                cursor: pointer;
+                box-shadow: 0 3px 0 #064e3b;
             }
-            input[type="color"]::-webkit-color-swatch {
-                border: none;
-                border-radius: 6px;
-            }
-            .hex-code {
-                font-family: monospace;
-                font-size: 12px;
-                color: #e2e8f0;
-                font-weight: 600;
+            .btn-confirm:active {
+                transform: translateY(2px);
+                box-shadow: 0 1px 0 #064e3b;
             }
             .disabled {
                 opacity: 0.4;
@@ -323,7 +471,7 @@
             <div class="card">
                 <div class="header-top">
                     <div class="title-wrap">
-                        <span id="dot" class="dot"></span>Smart Lamp
+                        <span id="dot" class="dot"></span>Lampu Hias
                         <span style="color: #60a5fa">ESP32</span>
                     </div>
                     <span id="status" class="badge">Terputus</span>
@@ -452,24 +600,30 @@
                         onclick="setMode(1, 'fade')"
                     >
                         Fade
-                    </button>
+        </button>
                 </div>
 
                 <div id="group-color-1">
                     <div class="lbl-small"><span>PILIH WARNA</span></div>
-                    <div class="color-box">
-                        <input
-                            type="color"
-                            id="col-1"
-                            value="#ff0055"
-                            oninput="
-                                document.getElementById('hex-1').innerText =
-                                    this.value.toUpperCase()
-                            "
-                            onchange="sendLampUpdate(1)"
-                        />
-                        <span id="hex-1" class="hex-code">#FF0055</span>
+                    <div class="color-box" onclick="openColorPopup(1)">
+                        <div class="color-box-left">
+                            <span
+                                id="swatch-active-1"
+                                class="active-swatch"
+                                style="background: rgb(255, 0, 0)"
+                            ></span>
+                            <span id="name-active-1" class="color-label-name"
+                                >Merah (Red)</span
+                            >
+                        </div>
                     </div>
+                    <button
+                        type="button"
+                        class="btn-open-setel"
+                        onclick="openColorPopup(1)"
+                    >
+                        🎨 Setel Warna Lampu 1
+                    </button>
                 </div>
             </div>
 
@@ -558,31 +712,238 @@
 
                 <div id="group-color-2">
                     <div class="lbl-small"><span>PILIH WARNA</span></div>
-                    <div class="color-box">
-                        <input
-                            type="color"
-                            id="col-2"
-                            value="#00b4ff"
-                            oninput="
-                                document.getElementById('hex-2').innerText =
-                                    this.value.toUpperCase()
-                            "
-                            onchange="sendLampUpdate(2)"
-                        />
-                        <span id="hex-2" class="hex-code">#00B4FF</span>
+                    <div class="color-box" onclick="openColorPopup(2)">
+                        <div class="color-box-left">
+                            <span
+                                id="swatch-active-2"
+                                class="active-swatch"
+                                style="background: rgb(0, 0, 255)"
+                            ></span>
+                            <span id="name-active-2" class="color-label-name"
+                                >Biru (Blue)</span
+                            >
+                        </div>
                     </div>
+                    <button
+                        type="button"
+                        class="btn-open-setel"
+                        onclick="openColorPopup(2)"
+                    >
+                        🎨 Setel Warna Lampu 2
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODAL POP-UP PILIHAN WARNA -->
+        <div
+            id="color-modal"
+            class="modal-overlay"
+            onclick="if (event.target === this) closeColorPopup();"
+        >
+            <div class="modal-card">
+                <div class="modal-head">
+                    <span id="modal-title" class="modal-title"
+                        >Pilih Warna Lampu 1</span
+                    >
+                    <span style="font-size: 11px; color: #94a3b8"
+                        >13 Warna Preset</span
+                    >
+                </div>
+
+                <div class="modal-preview">
+                    <span
+                        id="modal-swatch"
+                        class="active-swatch"
+                        style="background: rgb(255, 0, 0)"
+                    ></span>
+                    <span id="modal-color-name" class="color-label-name"
+                        >Merah (Red)</span
+                    >
+                </div>
+
+                <div id="modal-grid" class="color-grid"></div>
+
+                <div class="modal-actions">
+                    <button
+                        type="button"
+                        class="btn-cancel"
+                        onclick="closeColorPopup()"
+                    >
+                        Batal
+                    </button>
+                    <button
+                        type="button"
+                        class="btn-confirm"
+                        onclick="confirmColorSetel()"
+                    >
+                        ✓ Setel
+                    </button>
                 </div>
             </div>
         </div>
 
         <script>
+            const PRESET_COLORS = [
+                { short: "Merah", full: "Merah (Red)", r: 255, g: 0, b: 0 },
+                {
+                    short: "Oranye",
+                    full: "Oranye (Orange)",
+                    r: 255,
+                    g: 128,
+                    b: 0
+                },
+                {
+                    short: "Kuning",
+                    full: "Kuning (Yellow)",
+                    r: 255,
+                    g: 255,
+                    b: 0
+                },
+                {
+                    short: "Lime",
+                    full: "Hijau Kekuningan (Lime)",
+                    r: 128,
+                    g: 255,
+                    b: 0
+                },
+                { short: "Hijau", full: "Hijau (Green)", r: 0, g: 255, b: 0 },
+                {
+                    short: "Toska",
+                    full: "Hijau Toska (Spring Green)",
+                    r: 0,
+                    g: 255,
+                    b: 128
+                },
+                {
+                    short: "Sian",
+                    full: "Sian / Biru Langit (Cyan)",
+                    r: 0,
+                    g: 255,
+                    b: 255
+                },
+                {
+                    short: "Biru Muda",
+                    full: "Biru Muda (Azure)",
+                    r: 0,
+                    g: 128,
+                    b: 255
+                },
+                { short: "Biru", full: "Biru (Blue)", r: 0, g: 0, b: 255 },
+                {
+                    short: "Ungu",
+                    full: "Ungu (Violet/Purple)",
+                    r: 128,
+                    g: 0,
+                    b: 255
+                },
+                { short: "Magenta", full: "Magenta", r: 255, g: 0, b: 255 },
+                {
+                    short: "Pink",
+                    full: "Merah Muda / Pink (Rose)",
+                    r: 255,
+                    g: 0,
+                    b: 128
+                },
+                {
+                    short: "Putih",
+                    full: "Putih (White)",
+                    r: 255,
+                    g: 255,
+                    b: 255
+                }
+            ];
+
             let connected = false;
             let ldrInterval = null;
+            let activeModalLamp = 1;
+            let tempSelectedIdx = 0;
 
             let lamps = {
-                1: { pwr: 1, auto: 0, mode: "static" },
-                2: { pwr: 1, auto: 0, mode: "static" }
+                1: {
+                    pwr: 1,
+                    auto: 0,
+                    mode: "static",
+                    r: 255,
+                    g: 0,
+                    b: 0,
+                    colIdx: 0
+                },
+                2: {
+                    pwr: 1,
+                    auto: 0,
+                    mode: "static",
+                    r: 0,
+                    g: 0,
+                    b: 255,
+                    colIdx: 8
+                }
             };
+
+            function openColorPopup(lampId) {
+                activeModalLamp = lampId;
+                tempSelectedIdx = lamps[lampId].colIdx;
+
+                document.getElementById("modal-title").innerText =
+                    `Pilih Warna Lampu ${lampId}`;
+                renderModalGrid();
+                updateModalPreview();
+
+                document.getElementById("color-modal").classList.add("show");
+            }
+
+            function closeColorPopup() {
+                document.getElementById("color-modal").classList.remove("show");
+            }
+
+            function renderModalGrid() {
+                const grid = document.getElementById("modal-grid");
+                grid.innerHTML = "";
+                PRESET_COLORS.forEach((c, idx) => {
+                    const btn = document.createElement("button");
+                    btn.type = "button";
+                    btn.className =
+                        "btn-color" +
+                        (tempSelectedIdx === idx ? " selected" : "");
+                    btn.onclick = () => {
+                        tempSelectedIdx = idx;
+                        renderModalGrid();
+                        updateModalPreview();
+                    };
+                    btn.innerHTML = `
+          <span class="swatch" style="background: rgb(${c.r}, ${c.g}, ${c.b});"></span>
+          <span class="color-name">${c.full}</span>
+        `;
+                    grid.appendChild(btn);
+                });
+            }
+
+            function updateModalPreview() {
+                const c = PRESET_COLORS[tempSelectedIdx];
+                document.getElementById("modal-swatch").style.backgroundColor =
+                    `rgb(${c.r}, ${c.g}, ${c.b})`;
+                document.getElementById("modal-color-name").innerText = c.full;
+            }
+
+            function confirmColorSetel() {
+                const id = activeModalLamp;
+                const c = PRESET_COLORS[tempSelectedIdx];
+
+                lamps[id].colIdx = tempSelectedIdx;
+                lamps[id].r = c.r;
+                lamps[id].g = c.g;
+                lamps[id].b = c.b;
+
+                // Ubah warna & nama pada kotak utama di kartu lampu
+                document.getElementById(
+                    `swatch-active-${id}`
+                ).style.backgroundColor = `rgb(${c.r}, ${c.g}, ${c.b})`;
+                document.getElementById(`name-active-${id}`).innerText = c.full;
+
+                closeColorPopup();
+                log(`Lampu ${id} -> Disetel ke ${c.full}`, "#60a5fa");
+                sendLampUpdate(id);
+            }
 
             function log(msg, color = "#34d399") {
                 const t = document.getElementById("terminal");
@@ -626,7 +987,6 @@
                     const ctrl = new AbortController();
                     setTimeout(() => ctrl.abort(), 3000);
 
-                    // Menggunakan mode: "no-cors" sama seperti kode RC Anda
                     await fetch(`http://${ip}/ping`, {
                         signal: ctrl.signal,
                         mode: "no-cors"
@@ -709,8 +1069,11 @@
                 });
 
                 const colGrp = document.getElementById(`group-color-${id}`);
-                if (mode === "rainbow") colGrp.classList.add("disabled");
-                else colGrp.classList.remove("disabled");
+                if (mode === "rainbow") {
+                    colGrp.classList.add("disabled");
+                } else {
+                    colGrp.classList.remove("disabled");
+                }
 
                 log(`Lampu ${id} -> Mode ${mode.toUpperCase()}`, "#fbbf24");
                 sendLampUpdate(id);
@@ -721,10 +1084,7 @@
                 const bright = document.getElementById(
                     `rng-bright-${id}`
                 ).value;
-                const hex = document.getElementById(`col-${id}`).value;
-                const r = parseInt(hex.substr(1, 2), 16);
-                const g = parseInt(hex.substr(3, 2), 16);
-                const b = parseInt(hex.substr(5, 2), 16);
+                const { pwr, auto, mode, r, g, b } = lamps[id];
 
                 if (!connected) {
                     log(
@@ -734,8 +1094,8 @@
                     return;
                 }
 
-                const url = `http://${ip}/set?id=${id}&pwr=${lamps[id].pwr}&auto=${lamps[id].auto}&bright=${bright}&mode=${lamps[id].mode}&r=${r}&g=${g}&b=${b}`;
-                fetch(url).catch(() =>
+                const url = `http://${ip}/set?id=${id}&pwr=${pwr}&auto=${auto}&bright=${bright}&mode=${mode}&r=${r}&g=${g}&b=${b}`;
+                fetch(url, { mode: "no-cors" }).catch(() =>
                     log(`Gagal mengirim perintah ke Lampu ${id}.`, "#f87171")
                 );
             }
