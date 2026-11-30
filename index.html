@@ -6,7 +6,7 @@
             name="viewport"
             content="width=device-width, initial-scale=1.0, user-scalable=no"
         />
-        <title>Lampu Hias Controller - ESP32</title>
+        <title>Smart Lamp Controller - ESP32</title>
         <style>
             * {
                 box-sizing: border-box;
@@ -512,7 +512,7 @@
 
             <div class="card" style="padding: 10px 12px">
                 <div class="sensor-bar">
-                    <span>☀️ SENSOR CAHAYA (LDR D32)</span>
+                    <span>☀️ SENSOR CAHAYA (LDR D34)</span>
                     <span id="ldr-val" class="sensor-val">-- %</span>
                 </div>
             </div>
@@ -600,7 +600,7 @@
                         onclick="setMode(1, 'fade')"
                     >
                         Fade
-        </button>
+                    </button>
                 </div>
 
                 <div id="group-color-1">
@@ -911,9 +911,9 @@
                         updateModalPreview();
                     };
                     btn.innerHTML = `
-          <span class="swatch" style="background: rgb(${c.r}, ${c.g}, ${c.b});"></span>
-          <span class="color-name">${c.full}</span>
-        `;
+                        <span class="swatch" style="background: rgb(${c.r}, ${c.g}, ${c.b});"></span>
+                        <span class="color-name">${c.full}</span>
+                    `;
                     grid.appendChild(btn);
                 });
             }
@@ -934,7 +934,6 @@
                 lamps[id].g = c.g;
                 lamps[id].b = c.b;
 
-                // Ubah warna & nama pada kotak utama di kartu lampu
                 document.getElementById(
                     `swatch-active-${id}`
                 ).style.backgroundColor = `rgb(${c.r}, ${c.g}, ${c.b})`;
@@ -987,10 +986,11 @@
                     const ctrl = new AbortController();
                     setTimeout(() => ctrl.abort(), 3000);
 
-                    await fetch(`http://${ip}/ping`, {
-                        signal: ctrl.signal,
-                        mode: "no-cors"
+                    // Menggunakan mode "cors" karena ESP32 sudah mendukung Access-Control-Allow-Origin
+                    const res = await fetch(`http://${ip}/ping`, {
+                        signal: ctrl.signal
                     });
+                    if (!res.ok) throw new Error("Gagal");
 
                     connected = true;
                     btn.innerText = "Putuskan";
@@ -1001,11 +1001,11 @@
                     log(`BERHASIL terhubung ke ${ip}!`);
 
                     fetchLDR();
-                    ldrInterval = setInterval(fetchLDR, 2000);
+                    ldrInterval = setInterval(fetchLDR, 1500);
                 } catch (e) {
                     btn.innerText = "Sambungkan";
                     log(
-                        `GAGAL terhubung ke ${ip}. Cek Wi-Fi 'LampuHias' & matikan Data Seluler.`,
+                        `GAGAL terhubung ke ${ip}. Pastikan terhubung WiFi 'LampuHias' & matikan data seluler.`,
                         "#f87171"
                     );
                 }
@@ -1014,13 +1014,18 @@
             function fetchLDR() {
                 if (!connected) return;
                 const ip = document.getElementById("esp-ip").value.trim();
-                fetch(`http://${ip}/ldr`)
-                    .then(r => r.text())
+                fetch(`http://${ip}/ldr?t=${Date.now()}`)
+                    .then(r => {
+                        if (!r.ok) throw new Error("HTTP " + r.status);
+                        return r.text();
+                    })
                     .then(val => {
                         document.getElementById("ldr-val").innerText =
-                            `${val} %`;
+                            `${val.trim()} %`;
                     })
-                    .catch(() => {});
+                    .catch(() => {
+                        document.getElementById("ldr-val").innerText = "Err %";
+                    });
             }
 
             function togglePower(id) {
@@ -1095,7 +1100,7 @@
                 }
 
                 const url = `http://${ip}/set?id=${id}&pwr=${pwr}&auto=${auto}&bright=${bright}&mode=${mode}&r=${r}&g=${g}&b=${b}`;
-                fetch(url, { mode: "no-cors" }).catch(() =>
+                fetch(url).catch(() =>
                     log(`Gagal mengirim perintah ke Lampu ${id}.`, "#f87171")
                 );
             }
